@@ -1,0 +1,371 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'arslanazizman@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'role', 'institution', 'degreeProgramme',
+          'currentSemester', 'country', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+        && data.role in ['student', 'client', 'psychologist']
+        && (!('institution' in data) || (data.institution is string && data.institution.size() <= 160))
+        && (!('degreeProgramme' in data) || (data.degreeProgramme is string && data.degreeProgramme.size() <= 120))
+        && (!('currentSemester' in data) || (data.currentSemester is string && data.currentSemester.size() <= 40))
+        && (!('country' in data) || (data.country is string && data.country.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPsychologist(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'fullName', 'title', 'specialization',
+          'verificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'fullName', 'title', 'qualifications',
+          'specialization', 'experienceYears', 'location',
+          'consultationFeePkr', 'consultationFeeUsd', 'verificationStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.title is string && data.title.size() <= 120
+        && (!('qualifications' in data) || (data.qualifications is string && data.qualifications.size() <= 240))
+        && data.specialization is string && data.specialization.size() <= 100
+        && (!('experienceYears' in data) || (data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 80))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 120))
+        && (!('consultationFeePkr' in data) || (data.consultationFeePkr is number && data.consultationFeePkr >= 0 && data.consultationFeePkr <= 500000))
+        && (!('consultationFeeUsd' in data) || (data.consultationFeeUsd is number && data.consultationFeeUsd >= 0 && data.consultationFeeUsd <= 5000))
+        && data.verificationStatus in ['pending', 'verified', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+          'id', 'clientUid', 'psychologistId', 'psychologistUid',
+          'consultationType', 'date', 'timeSlot', 'status',
+          'paymentStatus', 'feeAmount', 'currency', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'clientUid', 'psychologistId', 'psychologistUid',
+          'consultationType', 'date', 'timeSlot', 'status',
+          'paymentStatus', 'paymentMethod', 'feeAmount', 'currency',
+          'reason', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.clientUid)
+        && isValidId(data.psychologistId)
+        && isValidId(data.psychologistUid)
+        && data.consultationType in ['online', 'in_person']
+        && data.date is string && data.date.size() <= 20 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.timeSlot is string && data.timeSlot.size() <= 20
+        && data.status in ['pending', 'confirmed', 'completed', 'cancelled']
+        && data.paymentStatus in ['awaiting_gateway', 'pending_verification', 'verified', 'refunded']
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 60))
+        && data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 500000
+        && data.currency in ['PKR', 'USD']
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavourite(data) {
+      return data.keys().hasAll(['userUid', 'psychologistId', 'createdAt'])
+        && data.keys().hasOnly(['userUid', 'psychologistId', 'createdAt'])
+        && isValidId(data.userUid)
+        && data.userUid == request.auth.uid
+        && isValidId(data.psychologistId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEnrolment(data) {
+      return data.keys().hasAll(['userUid', 'courseId', 'progressPercent', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userUid', 'courseId', 'progressPercent', 'completed', 'createdAt', 'updatedAt'])
+        && isValidId(data.userUid)
+        && data.userUid == request.auth.uid
+        && isValidId(data.courseId)
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['fullName', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['fullName', 'email', 'subject', 'message', 'createdAt'])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'id', 'appointmentId', 'psychologistId', 'clientUid',
+          'authorLabel', 'rating', 'comment', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'appointmentId', 'psychologistId', 'clientUid',
+          'authorLabel', 'rating', 'comment', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.appointmentId)
+        && isValidId(data.psychologistId)
+        && isValidId(data.clientUid)
+        && data.clientUid == request.auth.uid
+        && data.authorLabel is string && data.authorLabel.size() >= 2 && data.authorLabel.size() <= 80
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isSignedIn() && request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().uid == existing().uid
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'institution', 'degreeProgramme', 'currentSemester', 'country', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && ((isSignedIn() && request.auth.uid == userId) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && isVerifiedUser()
+          && request.auth.uid == userId
+          && isValidUserPrivateInfo(incoming())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && isVerifiedUser()
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              request.auth.uid == userId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(docId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == userId));
+      }
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    match /psychologists/{psychologistId} {
+      allow get: if isValidId(psychologistId) && (
+        existing().verificationStatus == 'verified'
+        || (isSignedIn() && existing().ownerUid == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if existing().verificationStatus == 'verified'
+        || (isSignedIn() && existing().ownerUid == request.auth.uid)
+        || isAdmin();
+      allow create: if isValidId(psychologistId)
+        && isVerifiedUser()
+        && isValidPsychologist(incoming())
+        && incoming().id == psychologistId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().verificationStatus == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(psychologistId)
+        && isVerifiedUser()
+        && isValidPsychologist(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid
+            && incoming().verificationStatus == existing().verificationStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'title', 'qualifications', 'specialization', 'experienceYears',
+              'location', 'consultationFeePkr', 'consultationFeeUsd', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(psychologistId) && isAdmin();
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && (
+        (isSignedIn() && (existing().clientUid == request.auth.uid || existing().psychologistUid == request.auth.uid))
+        || isAdmin()
+      );
+      allow list: if (isSignedIn() && (existing().clientUid == request.auth.uid || existing().psychologistUid == request.auth.uid))
+        || isAdmin();
+      allow create: if isValidId(appointmentId)
+        && isVerifiedUser()
+        && isValidAppointment(incoming())
+        && incoming().id == appointmentId
+        && incoming().clientUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().paymentStatus in ['awaiting_gateway', 'pending_verification']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/psychologists/$(incoming().psychologistId));
+      allow update: if isValidId(appointmentId)
+        && isVerifiedUser()
+        && isValidAppointment(incoming())
+        && incoming().id == existing().id
+        && incoming().clientUid == existing().clientUid
+        && incoming().psychologistId == existing().psychologistId
+        && incoming().psychologistUid == existing().psychologistUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            !(existing().status in ['completed', 'cancelled'])
+            && existing().clientUid == request.auth.uid
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            !(existing().status in ['completed', 'cancelled'])
+            && existing().psychologistUid == request.auth.uid
+            && incoming().status in ['confirmed', 'completed', 'cancelled']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(appointmentId) && isAdmin();
+    }
+
+    match /favourites/{favId} {
+      allow get: if isValidId(favId) && isSignedIn() && (existing().userUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(favId)
+        && isVerifiedUser()
+        && isValidFavourite(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(favId) && isVerifiedUser() && (existing().userUid == request.auth.uid || isAdmin());
+    }
+
+    match /enrolments/{enrolmentId} {
+      allow get: if isValidId(enrolmentId) && isSignedIn() && (existing().userUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(enrolmentId)
+        && isVerifiedUser()
+        && isValidEnrolment(incoming())
+        && incoming().progressPercent == 0
+        && incoming().completed == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(enrolmentId)
+        && isVerifiedUser()
+        && isValidEnrolment(incoming())
+        && incoming().userUid == existing().userUid
+        && incoming().courseId == existing().courseId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['progressPercent', 'completed', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(enrolmentId) && (isAdmin() || (isVerifiedUser() && existing().userUid == request.auth.uid));
+    }
+
+    match /contactMessages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+      allow create: if isValidId(reviewId)
+        && isVerifiedUser()
+        && isValidReview(incoming())
+        && incoming().id == reviewId
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/appointments/$(incoming().appointmentId))
+        && get(/databases/$(database)/documents/appointments/$(incoming().appointmentId)).data.clientUid == request.auth.uid
+        && get(/databases/$(database)/documents/appointments/$(incoming().appointmentId)).data.psychologistId == incoming().psychologistId
+        && get(/databases/$(database)/documents/appointments/$(incoming().appointmentId)).data.status == 'completed';
+      allow update, delete: if isAdmin();
+    }
+  }
+}

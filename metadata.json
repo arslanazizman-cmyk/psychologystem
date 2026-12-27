@@ -1,0 +1,6 @@
+{
+  "name": "The Psychology Stem",
+  "description": "Complete psychology education portal, verified psychologist directory, online appointment booking, SPSS research hub, and confidential consultation platform.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
