@@ -10,11 +10,11 @@ import type {
 } from '../types';
 
 export const HERO_SANCTUARY_IMAGE =
-  '/src/assets/images/hero_psychology_sanctuary_1798386304806.jpg';
+  './src/assets/images/hero_psychology_sanctuary_1798386304806.jpg';
 export const LEARNING_SPSS_IMAGE =
-  '/src/assets/images/learning_spss_research_1798386307152.jpg';
+  './src/assets/images/learning_spss_research_1798386307152.jpg';
 export const CHILD_PSYCHOLOGY_IMAGE =
-  '/src/assets/images/psychologist_dr_hamza_1798386306954.jpg';
+  './src/assets/images/psychologist_dr_hamza_1798386306954.jpg';
 
 export const SAMPLE_PSYCHOLOGISTS: PsychologistProfile[] = [
   {
@@ -37,7 +37,7 @@ export const SAMPLE_PSYCHOLOGISTS: PsychologistProfile[] = [
     consultationFeeUsd: 40,
     availabilitySlots: ['09:30 AM', '11:00 AM', '02:30 PM', '04:00 PM', '06:00 PM'],
     availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    photoUrl: '/src/assets/images/psychologist_dr_ayesha_1798386305275.jpg',
+    photoUrl: './src/assets/images/psychologist_dr_ayesha_1798386305275.jpg',
     bio: 'Dr. Ayesha Kamran specializes in structured cognitive-behavioural therapy for adults managing generalized anxiety, depression, burnout, and life transitions. She also supervises clinical psychology trainees in diagnostic formulation.',
     verificationStatus: 'verified',
     isSampleProfile: true,
@@ -62,7 +62,7 @@ export const SAMPLE_PSYCHOLOGISTS: PsychologistProfile[] = [
     consultationFeeUsd: 35,
     availabilitySlots: ['10:00 AM', '12:00 PM', '03:00 PM', '05:30 PM'],
     availableDays: ['Mon', 'Wed', 'Thu', 'Sat'],
-    photoUrl: '/src/assets/images/psychologist_dr_tariq_1798386305654.jpg',
+    photoUrl: './src/assets/images/psychologist_dr_tariq_1798386305654.jpg',
     bio: 'With over a decade of university teaching and counselling practice, Dr. Tariq Mehmood supports students, professionals, and couples navigating emotional resilience, career decisions, and interpersonal communication.',
     verificationStatus: 'verified',
     isSampleProfile: true,
@@ -87,7 +87,7 @@ export const SAMPLE_PSYCHOLOGISTS: PsychologistProfile[] = [
     consultationFeeUsd: 85,
     availabilitySlots: ['10:00 AM', '01:00 PM', '04:00 PM', '07:00 PM'],
     availableDays: ['Tue', 'Wed', 'Thu', 'Fri'],
-    photoUrl: '/src/assets/images/psychologist_dr_elena_1798386305619.jpg',
+    photoUrl: './src/assets/images/psychologist_dr_elena_1798386305619.jpg',
     bio: 'Dr. Elena Novak conducts comprehensive online cognitive consultations focusing on attention regulation, working memory strategies, post-concussion recovery planning, and adult neurodevelopmental assessments.',
     verificationStatus: 'verified',
     isSampleProfile: true,
@@ -112,7 +112,7 @@ export const SAMPLE_PSYCHOLOGISTS: PsychologistProfile[] = [
     consultationFeeUsd: 32,
     availabilitySlots: ['09:00 AM', '11:30 AM', '03:30 PM', '05:00 PM'],
     availableDays: ['Mon', 'Tue', 'Thu', 'Sat'],
-    photoUrl: '/src/assets/images/psychologist_dr_hamza_1798386306954.jpg',
+    photoUrl: './src/assets/images/psychologist_dr_hamza_1798386306954.jpg',
     bio: 'Dr. Hamza Farooq partners with parents, schools, and young learners to address school anxiety, emotional regulation, attention challenges, and developmental assessment plans.',
     verificationStatus: 'verified',
     isSampleProfile: true,
@@ -319,7 +319,7 @@ export const WEBINARS_DATA: WebinarItem[] = [
     title: 'Clinical Case Formulation with DSM-5-TR Vignettes',
     speaker: 'Dr. Ayesha Kamran',
     speakerRole: 'Senior Clinical Psychologist',
-    speakerPhoto: '/src/assets/images/psychologist_dr_ayesha_1798386305275.jpg',
+    speakerPhoto: './src/assets/images/psychologist_dr_ayesha_1798386305275.jpg',
     topic: 'Clinical Psychology',
     date: 'January 16, 2027',
     time: '06:00 PM PKT',
@@ -333,7 +333,7 @@ export const WEBINARS_DATA: WebinarItem[] = [
     title: 'Choosing the Right SPSS Test for Your Thesis',
     speaker: 'Dr. Elena Novak',
     speakerRole: 'Consultant Neuropsychologist',
-    speakerPhoto: '/src/assets/images/psychologist_dr_elena_1798386305619.jpg',
+    speakerPhoto: './src/assets/images/psychologist_dr_elena_1798386305619.jpg',
     topic: 'SPSS & Research',
     date: 'January 24, 2027',
     time: '07:00 PM PKT',
@@ -347,7 +347,7 @@ export const WEBINARS_DATA: WebinarItem[] = [
     title: 'Building Ethical Counselling Skills as a Graduate Trainee',
     speaker: 'Dr. Tariq Mehmood',
     speakerRole: 'Counselling Psychologist',
-    speakerPhoto: '/src/assets/images/psychologist_dr_tariq_1798386305654.jpg',
+    speakerPhoto: './src/assets/images/psychologist_dr_tariq_1798386305654.jpg',
     topic: 'Counselling Psychology',
     date: 'December 12, 2026',
     time: '05:30 PM PKT',
@@ -361,7 +361,7 @@ export const WEBINARS_DATA: WebinarItem[] = [
     title: 'Supporting Neurodivergent Learners in the Classroom',
     speaker: 'Dr. Hamza Farooq',
     speakerRole: 'Child & Educational Psychologist',
-    speakerPhoto: '/src/assets/images/psychologist_dr_hamza_1798386306954.jpg',
+    speakerPhoto: './src/assets/images/psychologist_dr_hamza_1798386306954.jpg',
     topic: 'Educational Psychology',
     date: 'November 28, 2026',
     time: '04:00 PM PKT',

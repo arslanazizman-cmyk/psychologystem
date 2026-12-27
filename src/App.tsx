@@ -88,9 +88,16 @@ export default function App() {
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
 
   const loadPublicData = useCallback(() => {
-    fetch('/api/settings/public')
-      .then((r) => r.json())
+    const fetchJsonSafe = (url: string) =>
+      fetch(url).then((r) => {
+        const ct = r.headers.get('content-type') ?? '';
+        if (!r.ok || !ct.includes('application/json')) return null;
+        return r.json();
+      });
+
+    fetchJsonSafe('/api/settings/public')
       .then((d) => {
+        if (!d) return;
         if (d.settings) setSettings(d.settings);
         if (typeof d.adminSetupAvailable === 'boolean') {
           setAdminSetupAvailable(d.adminSetupAvailable);
@@ -98,16 +105,15 @@ export default function App() {
       })
       .catch(() => {});
 
-    fetch('/api/psychologists')
-      .then((r) => r.json())
+    fetchJsonSafe('/api/psychologists')
       .then((d) => {
-        if (Array.isArray(d.psychologists)) setPsychologists(d.psychologists);
+        if (d && Array.isArray(d.psychologists)) setPsychologists(d.psychologists);
       })
       .catch(() => {});
 
-    fetch('/api/learn/catalog')
-      .then((r) => r.json())
+    fetchJsonSafe('/api/learn/catalog')
       .then((d) => {
+        if (!d) return;
         if (Array.isArray(d.courses)) setCourses(d.courses);
         if (Array.isArray(d.webinars)) setWebinars(d.webinars);
         if (Array.isArray(d.notes)) setNotes(d.notes);
