@@ -386,44 +386,60 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#EAF2ED]/75 p-4 flex items-start gap-2.5 text-xs text-[#123D2D]">
-                <Lock className="w-4 h-4 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold">Secure Payment Notice</p>
-                  <p className="mt-1 leading-relaxed">
-                    We never ask for or store raw credit card numbers, CVVs, or mobile wallet PINs.
-                    {!settings.gatewayStatus.stripeConfigured &&
-                    !settings.gatewayStatus.jazzcashConfigured &&
-                    !settings.gatewayStatus.easypaisaConfigured
-                      ? ' Live gateway keys are not currently configured on this server; submitting will reserve the slot as Awaiting Gateway Callback without charging you.'
-                      : ' Final confirmation happens only after verified payment gateway callback.'}
-                  </p>
-                </div>
-              </div>
+              {(() => {
+                const hasActiveGateway =
+                  settings.gatewayStatus.stripeConfigured ||
+                  settings.gatewayStatus.jazzcashConfigured ||
+                  settings.gatewayStatus.easypaisaConfigured;
+                return (
+                  <>
+                    <div className="rounded-xl bg-[#EAF2ED]/75 p-4 flex items-start gap-2.5 text-xs text-[#123D2D]">
+                      <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-semibold">
+                          {hasActiveGateway
+                            ? 'Secure Payment Notice'
+                            : 'Online Payment Deferred — Pay Later'}
+                        </p>
+                        <p className="mt-1 leading-relaxed">
+                          We never ask for or store raw credit card numbers, CVVs, or mobile wallet PINs.
+                          {!hasActiveGateway
+                            ? ' Online payment gateways are paused for now. You can skip payment and request your appointment slot without being charged; payment gateways can be activated later.'
+                            : ' Final confirmation happens only after verified payment gateway callback.'}
+                        </p>
+                      </div>
+                    </div>
 
-              {error && (
-                <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">
-                  {error}
-                </p>
-              )}
+                    {error && (
+                      <p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">
+                        {error}
+                      </p>
+                    )}
 
-              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#123D2D]/10">
-                <button
-                  type="button"
-                  onClick={() => setStep('details')}
-                  className="px-4 py-2.5 rounded-lg border border-[#123D2D]/20 text-[#123D2D] text-sm font-medium cursor-pointer"
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleConfirmBooking}
-                  className="px-6 py-2.5 rounded-lg bg-[#123D2D] text-white text-sm font-semibold hover:bg-[#245B43] disabled:opacity-60 cursor-pointer"
-                >
-                  {submitting ? 'Submitting...' : 'Confirm Appointment Request'}
-                </button>
-              </div>
+                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#123D2D]/10">
+                      <button
+                        type="button"
+                        onClick={() => setStep('details')}
+                        className="px-4 py-2.5 rounded-lg border border-[#123D2D]/20 text-[#123D2D] text-sm font-medium cursor-pointer"
+                      >
+                        Back
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleConfirmBooking}
+                        className="px-6 py-2.5 rounded-lg bg-[#123D2D] text-white text-sm font-semibold hover:bg-[#245B43] disabled:opacity-60 cursor-pointer"
+                      >
+                        {submitting
+                          ? 'Submitting...'
+                          : !hasActiveGateway
+                            ? 'Skip Payment & Request Slot'
+                            : 'Confirm Appointment Request'}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </>
           )}
 
